@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>抓包分析报告 · DNS / TCP / HTTP 逐层拆解</title>
+<style>
+  :root{
+    --bg:#0a1020; --panel:#101a2e; --panel-2:#16233b;
+    --line:rgba(120,160,220,.18); --text:#e8eefb; --muted:#93a4c2;
+    --accent:#37d5c3; --accent-2:#5aa9ff; --warn:#ffcc66;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Microsoft YaHei","Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:-1;
+    background:
+      radial-gradient(640px 380px at 10% -6%, rgba(55,213,195,.14), transparent 70%),
+      radial-gradient(720px 420px at 90% 4%, rgba(90,169,255,.12), transparent 70%);
+  }
+  .wrap{max-width:980px; margin:0 auto; padding:0 24px 64px}
+  header{
+    position:sticky; top:0; z-index:20; backdrop-filter:blur(12px);
+    background:rgba(10,16,32,.78); border-bottom:1px solid var(--line);
+  }
+  .nav{max-width:980px; margin:0 auto; padding:0 24px; height:58px; display:flex; align-items:center; justify-content:space-between}
+  .nav a{color:var(--accent); text-decoration:none; font-size:14px}
+  .nav a:hover{text-decoration:underline}
+  .hero{padding:48px 0 28px}
+  .eyebrow{font-family:Consolas,monospace; font-size:12px; color:var(--accent); letter-spacing:2px}
+  h1{font-size:clamp(26px,3.6vw,38px); margin:10px 0 12px; line-height:1.25}
+  .note{
+    border:1px dashed rgba(255,204,102,.45); background:rgba(255,204,102,.06);
+    color:#ffe29b; border-radius:12px; padding:12px 16px; font-size:13.5px; margin-top:16px;
+  }
+  section{margin-top:34px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:24px}
+  h2{font-size:19px; margin-bottom:10px; display:flex; align-items:center; gap:10px}
+  h2 span{font-family:Consolas,monospace; font-size:12px; color:var(--accent); border:1px solid rgba(55,213,195,.35); padding:1px 7px; border-radius:6px}
+  p{color:var(--muted); font-size:14.5px; margin-bottom:12px}
+  table{border-collapse:collapse; width:100%; font-size:13.5px; margin-top:10px}
+  th,td{padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+  th{color:var(--muted); font-family:Consolas,monospace; font-size:12px; font-weight:500}
+  td:first-child{font-family:Consolas,monospace; color:var(--accent-2); white-space:nowrap}
+  pre{
+    background:#0c1526; border:1px solid var(--line); border-radius:12px;
+    padding:14px 16px; overflow-x:auto; font-family:Consolas,monospace; font-size:13px; color:#d8e6fb;
+    margin-top:10px; line-height:1.6;
+  }
+  ul{padding-left:20px; color:var(--muted); font-size:14px}
+  li{margin:6px 0}
+  code{font-family:Consolas,monospace; color:#cfe3ff; background:rgba(255,255,255,.06); padding:1px 5px; border-radius:4px; font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a href="../index.html#works">← 返回香橙主页</a>
+    <span style="font-family:Consolas,monospace;font-size:12px;color:var(--muted)">WORK #02 · PACKET ANALYSIS</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="eyebrow">Wireshark / Protocol Walkthrough</div>
+    <h1>一次网页访问的抓包分析报告</h1>
+    <p style="color:var(--muted);font-size:15px">按「域名解析 → 建立连接 → 传输数据 → 排障定位」四段拆解，覆盖网络工程笔试与运维面试高频追问点。</p>
+    <div class="note">说明：本页为<strong>标准协议流程分析示例</strong>（使用 RFC 示例地址 <code>192.0.2.x</code> / <code>93.184.216.34</code> 脱敏演示，不含任何真实单位业务抓包数据）。</div>
+  </div>
+
+  <section>
+    <h2><span>STEP 1</span>DNS 查询与响应（UDP 53）</h2>
+    <p>浏览器输入域名后，先查本地缓存与 hosts；未命中则向递归 DNS 服务器发起 UDP 53 端口查询。</p>
+    <table>
+      <tr><th>分层</th><th>关键字段</th><th>典型取值与排查意义</th></tr>
+      <tr><td>L2 Ethernet</td><td>Src / Dst MAC</td><td>本机网卡 MAC → 默认网关 MAC（跨网段时目的 MAC 是网关，不是 DNS 服务器）</td></tr>
+      <tr><td>L3 IPv4</td><td>Src IP → Dst IP / TTL</td><td><code>192.0.2.10 → 192.0.2.53</code>；<code>Protocol = 17 (UDP)</code></td></tr>
+      <tr><td>L4 UDP</td><td>Src Port / Dst Port</td><td>随机高位端口 → <code>53</code>；无连接、开销低（报文 &gt; 512 字节或区域传送时切 TCP）</td></tr>
+      <tr><td>L7 DNS</td><td>TxID / Flags / Answer</td><td>响应与请求 <code>Transaction ID</code> 必须一致；<code>RCODE=0</code> 正常，<code>NXDOMAIN</code> 域名不存在，<code>SERVFAIL</code> 递归异常</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2><span>STEP 2</span>TCP 三次握手（确认双向可达）</h2>
+    <p>拿到目标 IP 后，客户端与服务端通过 3 个报文同步初始序列号（ISN）与窗口参数。</p>
+    <pre>1. Client (192.0.2.10:51420)  ──[SYN]      Seq=0           Win=64240 MSS=1460──▶ Server (93.184.216.34:80)
+2. Server (93.184.216.34:80)  ──[SYN, ACK] Seq=0  Ack=1    Win=65535 MSS=1460──▶ Client (192.0.2.10:51420)
+3. Client (192.0.2.10:51420)  ──[ACK]      Seq=1  Ack=1    Win=64240         ──▶ Server (93.184.216.34:80)</pre>
+    <ul>
+      <li><code>SYN</code> 标志位消耗 1 个序列号，因此服务端回复 <code>Ack = Client_Seq + 1</code>。</li>
+      <li>实际抓包中 Wireshark 默认显示<strong>相对序列号</strong>（从 0 开始），核对原始值需在 Preferences 中关闭 Relative sequence numbers。</li>
+      <li><code>MSS=1460</code>（MTU 1500 − IP 20 − TCP 20），用于避免中间链路分片丢包。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span>STEP 3</span>HTTP 请求与响应（应用层）</h2>
+    <p>连接建立（ESTABLISHED）后发送明文 HTTP/1.1 GET 请求（若为 HTTPS 443 端口，则会先走 TLS 握手加密）。</p>
+    <pre>GET /index.html HTTP/1.1
+Host: example.com
+User-Agent: Mozilla/5.0
+Connection: keep-alive
+
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=UTF-8
+Content-Length: 1256</pre>
+    <ul>
+      <li><strong>常见状态码</strong>：<code>200</code> 正常、<code>301/302</code> 重定向、<code>403</code> 权限拒绝、<code>404</code> 路径不存在、<code>502</code> 代理/上游网关异常、<code>504</code> 上游超时。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span>STEP 4</span>运维排障速查（Wireshark 过滤表达式）</h2>
+    <table>
+      <tr><th>过滤表达式</th><th>排查场景</th></tr>
+      <tr><td>dns.flags.rcode != 0</td><td>快速筛出域名解析失败（NXDOMAIN / SERVFAIL）</td></tr>
+      <tr><td>tcp.flags.syn == 1 &amp;&amp; tcp.flags.ack == 0</td><td>定位握手发起包，观察是否只有发包没有回包（防火墙丢包/路由不通）</td></tr>
+      <tr><td>tcp.flags.reset == 1</td><td>定位被服务或中间设备主动断开的连接（端口未监听 / 安全策略拦截）</td></tr>
+      <tr><td>tcp.analysis.retransmission</td><td>检查链路丢包、拥塞或 MTU 黑洞导致的重传</td></tr>
+    </table>
+  </section>
+</main>
+</body>
+</html>

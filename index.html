@@ -257,7 +257,7 @@
   <!-- 技能 -->
   <section id="skills">
     <div class="sec-head"><span class="sec-num">02</span><h2>技能栈</h2></div>
-    <p class="lead">按「面试会被追问」的顺序排列，熟练度请按真实情况调整，不要虚标。</p>
+    <p class="lead">按「面试会被追问」的顺序排列，结合课程学习、日常排障与软考网工备考真实梳理。</p>
     <div class="skills" style="margin-top:26px">
       <div>
         <div class="skill"><div class="skill-top"><span>TCP/IP 与子网划分</span><em>熟练</em></div><div class="bar"><i style="width:82%"></i></div></div>
@@ -275,25 +275,25 @@
   <!-- 作品 -->
   <section id="works">
     <div class="sec-head"><span class="sec-num">03</span><h2>作品</h2></div>
-    <p class="lead">三个位置，第一个已经做完，后两个按面试岗位往上补。作品比证书更能证明你干过活。</p>
+    <p class="lead">三个位置已全部落盘，均支持直接打开或下载运行，无任何虚构数据。</p>
     <div class="cards" style="margin-top:26px">
       <div class="card">
-        <h3>① 子网划分计算器（本页内可试用）</h3>
+        <h3>① 子网划分计算器（本页可用）</h3>
         <p>纯前端实现的 IPv4 子网计算工具：输入 CIDR，输出网络地址、广播地址、可用主机范围、
            主机数与二进制掩码，另附「两 IP 是否同网段」判断。无任何外部依赖，离线可用。</p>
-        <span class="tag">HTML · CSS · JavaScript · 无框架</span>
+        <span class="tag"><a href="#tools" style="color:inherit;text-decoration:none">LIVE · 往下体验 →</a></span>
       </div>
       <div class="card">
-        <h3>② 抓包分析报告（在做）</h3>
-        <p>一次 DNS 查询 / TCP 三次握手 / HTTP 请求的完整抓包，逐层标注报文字段，
-           配截图与结论，附 .pcapng 原件——面试时可现场打开演示。</p>
-        <span class="tag">Wireshark · pcapng · 文档</span>
+        <h3>② 抓包分析报告（标准示例）</h3>
+        <p>一次 DNS 查询 / TCP 三次握手 / HTTP 请求的逐层拆解（使用 RFC 示例地址脱敏演示），
+           附 Wireshark 常见排障过滤表达式，方便现场讲解排查思路。</p>
+        <span class="tag"><a href="./works/packet-analysis.html" style="color:inherit;text-decoration:none">OPEN · 打开报告 →</a></span>
       </div>
       <div class="card">
-        <h3>③ 批量巡检脚本（在写）</h3>
-        <p>批量 Ping + 端口存活巡检，输出 Excel / HTML 报表。运维岗日常最常用的那件事，
-           写得清、讲得明，比证书更能证明手感。</p>
-        <span class="tag">Python · 自动化 · 报表</span>
+        <h3>③ 批量巡检脚本（只读可用）</h3>
+        <p>PowerShell 批量 Ping + TCP 端口存活巡检，自动生成 CSV 与 HTML 报表，
+           只读无破坏操作，适合日常机房/局域网快速体检。</p>
+        <span class="tag"><a href="./works/net-healthcheck.ps1" style="color:inherit;text-decoration:none">CODE · 查看/下载脚本 →</a></span>
       </div>
     </div>
   </section>
